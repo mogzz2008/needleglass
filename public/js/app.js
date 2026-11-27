@@ -10,6 +10,13 @@ import { blip, chime, isMuted, loadMutePreference, setMuted, tick, warn, whoosh 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function formatPricingAsOf(iso = PRICING_AS_OF) {
+  const [y, m, d] = String(iso).split('-');
+  return `${Number(d)} ${MONTHS_SHORT[Number(m) - 1]} ${y}`;
+}
+
+
 loadMutePreference();
 
 let view = normalizeView(applyHash(location.hash, { presetId: 'bloated' }));
@@ -127,7 +134,7 @@ function renderHero() {
   status.classList.toggle('is-bad', !pack.needleKept);
   $('[data-testid="lab-heading"]').textContent = pack.needleKept ? 'Lost in the middle' : 'Leaving the window';
   $('[data-testid="hero-footnote"]').textContent = pack.needleKept
-    ? `Same pack, same cost: findability is ${formatPercent(find.score, 0)} at this depth. Prices as of 27 Nov 2026.`
+    ? `Same pack, same cost: findability is ${formatPercent(find.score, 0)} at this depth. Prices as of ${formatPricingAsOf()}.`
     : `${formatTokens(pack.droppedFromFront)} early chunk${pack.droppedFromFront === 1 ? '' : 's'} dropped so the pack would fit ${model.name}.`;
 }
 
