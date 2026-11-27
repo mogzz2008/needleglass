@@ -127,7 +127,7 @@ function renderHero() {
   status.classList.toggle('is-bad', !pack.needleKept);
   $('[data-testid="lab-heading"]').textContent = pack.needleKept ? 'Lost in the middle' : 'Leaving the window';
   $('[data-testid="hero-footnote"]').textContent = pack.needleKept
-    ? `Same pack, same cost: findability is ${formatPercent(find.score, 0)} at this depth. As of ${PRICING_AS_OF}.`
+    ? `Same pack, same cost: findability is ${formatPercent(find.score, 0)} at this depth. Prices as of 27 Nov 2026.`
     : `${formatTokens(pack.droppedFromFront)} early chunk${pack.droppedFromFront === 1 ? '' : 's'} dropped so the pack would fit ${model.name}.`;
 }
 
