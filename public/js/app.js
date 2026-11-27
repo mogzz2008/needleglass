@@ -117,7 +117,7 @@ function renderHero() {
   $('[data-testid="hero-cost-kicker"]').textContent = `Cost for ${formatTokens(view.volume)} calls`;
   $('[data-testid="hero-cost-sub"]').textContent = price.longContext
     ? `long-context rate on ${model.name}`
-    : `${formatUsd(price.totalUsd)} per call at list price`;
+    : `${formatUsd(price.totalUsd, { digits: price.totalUsd < 1 ? 4 : 2 })} per call at list price`;
   $('[data-testid="hero-find-sub"]').textContent = find.reason === 'truncated'
     ? 'needle dropped to fit the window'
     : `depth ${Math.round(view.depth)}% · Liu et al. 2023 prior`;
