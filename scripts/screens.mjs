@@ -38,17 +38,20 @@ await desk.evaluate(() => document.querySelector('#token-lab')?.scrollIntoView({
 await new Promise((r) => setTimeout(r, 300));
 await shot(desk, '03-tokens-desktop.png');
 
-await desk.click('[data-testid="preset-overflow"]');
-await desk.waitForFunction(() => document.querySelector('[data-testid="lab-heading"]')?.textContent.includes('Leaving'), { timeout: 15000 });
+await desk.$eval('[data-testid="preset-overflow"]', (el) => {
+  el.scrollIntoView({ block: 'center', behavior: 'instant' });
+  el.click();
+});
+await desk.waitForFunction(() => document.querySelector('[data-testid="lab-heading"]')?.textContent.includes('Leaving'), { timeout: 30000 });
 await new Promise((r) => setTimeout(r, 500));
 await desk.evaluate(() => document.querySelector('#hero-board')?.scrollIntoView({ block: 'start' }));
 await new Promise((r) => setTimeout(r, 300));
 await shot(desk, '04-overflow-desktop.png');
 
-await desk.click('[data-testid="sources-open"]');
+await desk.$eval('[data-testid="sources-open"]', (el) => { el.scrollIntoView({ block: 'center', behavior: 'instant' }); el.click(); });
 await new Promise((r) => setTimeout(r, 350));
 await shot(desk, '05-method-desktop.png');
-await desk.click('[data-testid="sources-close"]');
+await desk.$eval('[data-testid="sources-close"]', (el) => el.click());
 
 const mob = await browser.newPage();
 await mob.setViewport({ width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true });

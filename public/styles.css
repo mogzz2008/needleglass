@@ -373,8 +373,12 @@ dialog::backdrop { background: rgba(3, 5, 10, 0.72); }
   position: fixed; inset: 0;
   background: #07090f;
   z-index: 40;
-  display: grid; place-items: center;
+  display: none;
+  place-items: center;
   color: var(--text);
+}
+#titlecard:not([hidden]) {
+  display: grid;
 }
 
 @media (max-width: 860px) {

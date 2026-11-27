@@ -98,7 +98,8 @@ await gotoFresh();
 ok('HTTP document loaded', page.url().startsWith(base));
 ok('title mentions Needleglass', (await page.title()).includes('Needleglass'));
 ok('bloated preset is active on load', await page.$eval('[data-testid="preset-bloated"]', (el) => el.classList.contains('is-active')));
-ok('workspace is ready', await page.$eval('[data-testid="workspace"]', (el) => el.classList.contains('is-ready')));
+ok('title card is hidden on load', await page.$eval('#titlecard', (el) => el.hasAttribute('hidden') && getComputedStyle(el).display === 'none'));
+ok('workspace is ready, await page.$eval('[data-testid="workspace"]', (el) => el.classList.contains('is-ready')));
 
 const first = await hero();
 ok('hero tokens match the bloated pack', first.tokens === expectedBloated.pack.inputTokens, `${first.tokens} vs ${expectedBloated.pack.inputTokens}`);
