@@ -1,0 +1,22 @@
+{
+  "name": "needleglass",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Needleglass: see what a language model can actually find in the context you packed. Exact BPE tokens, official prices, and a lost-in-the-middle findability lab. Client-side only. AI OpenBuild 2026.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\"",
+    "lint": "eslint . --max-warnings=0",
+    "serve": "node scripts/serve.mjs",
+    "qa:browser": "node scripts/qa-browser.mjs",
+    "screens": "node scripts/screens.mjs",
+    "check": "npm run lint && npm test && npm run qa:browser"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^15.15.0",
+    "puppeteer-core": "^24.43.1"
+  }
+}

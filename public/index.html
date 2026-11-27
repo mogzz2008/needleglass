@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Needleglass is a client-side lab that shows what a language model can actually find in the context you packed: exact BPE tokens, official API prices, and a lost-in-the-middle findability prior. No API key.">
+  <meta name="theme-color" content="#07090f">
+  <title>Needleglass — see what a model can actually find</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#workspace">Skip to workspace</a>
+  <div id="titlecard" hidden></div>
+
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true">
+        <circle cx="32" cy="32" r="18" fill="none" stroke="currentColor" stroke-width="2.4"/>
+        <circle cx="32" cy="32" r="10" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.4"/>
+        <path d="M32 10 v44" stroke="#ffb020" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="32" cy="18" r="2.3" fill="#ffb020"/>
+      </svg>
+      <div>
+        <p class="eyebrow">AI OpenBuild 2026</p>
+        <h1>Needleglass</h1>
+      </div>
+    </div>
+    <p class="lede">See what a language model can actually find in the context you packed — exact tokens, official prices, and the lost middle.</p>
+    <div class="top-actions">
+      <button type="button" id="mute-toggle" class="ghost" aria-pressed="true" data-testid="mute-toggle">
+        <span class="mute-label">Sound off</span>
+      </button>
+      <button type="button" id="sources-open" class="ghost" data-testid="sources-open">Method &amp; limits</button>
+      <button type="button" id="share-btn" class="ghost" data-testid="share-btn">Copy share link</button>
+      <button type="button" id="export-btn" class="ghost" data-testid="export-btn">Export JSON</button>
+    </div>
+  </header>
+
+  <section class="hero" aria-label="Live pack readout">
+    <div class="hero-board" id="hero-board">
+      <div class="dial-wrap">
+        <div class="dial" id="hero-ring" data-testid="hero-ring" aria-hidden="true"></div>
+        <div class="dial-label">
+          <span class="kicker">Window fill</span>
+          <strong data-testid="hero-fill" id="hero-fill">—</strong>
+        </div>
+      </div>
+      <div class="metrics">
+        <article class="metric">
+          <span class="kicker">Input tokens</span>
+          <strong data-testid="hero-tokens" id="hero-tokens">—</strong>
+          <span class="sub" data-testid="hero-tokens-sub">official ChatML count</span>
+        </article>
+        <article class="metric">
+          <span class="kicker" data-testid="hero-cost-kicker">Cost for 1,000 calls</span>
+          <strong data-testid="hero-cost" id="hero-cost">—</strong>
+          <span class="sub" data-testid="hero-cost-sub">list price, input plus output</span>
+        </article>
+        <article class="metric metric-find">
+          <span class="kicker">Findability</span>
+          <strong data-testid="hero-find" id="hero-find">—</strong>
+          <span class="sub" data-testid="hero-find-sub">research-inspired prior</span>
+        </article>
+      </div>
+      <div class="curve-card">
+        <div class="curve-head">
+          <h2 data-testid="lab-heading">Lost in the middle</h2>
+          <p class="status" data-testid="needle-status"></p>
+        </div>
+        <svg class="curve" id="find-curve" data-testid="find-curve" viewBox="0 0 320 120" role="img" aria-label="Findability curve across the packed context"></svg>
+        <p class="footnote" data-testid="hero-footnote"></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="presets" role="tablist" aria-label="Lab presets">
+    <button type="button" class="preset" data-preset="bloated" data-testid="preset-bloated">Bloated retrieval</button>
+    <button type="button" class="preset" data-preset="lean" data-testid="preset-lean">Lean retrieve</button>
+    <button type="button" class="preset" data-preset="cjk" data-testid="preset-cjk">Japanese pack</button>
+    <button type="button" class="preset" data-preset="overflow" data-testid="preset-overflow">Window overflow</button>
+  </div>
+
+  <main id="workspace" class="workspace" data-testid="workspace">
+    <section class="panel" aria-labelledby="models-heading">
+      <h2 id="models-heading">Model</h2>
+      <p class="hint">All six use the public <code>o200k_base</code> tokenizer. Prices are official list rates as of 27 Nov 2026.</p>
+      <div class="model-row" data-testid="model-row"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="sliders-heading">
+      <h2 id="sliders-heading">Pack controls</h2>
+      <div class="sliders">
+        <label class="slider">
+          <span>Needle depth <em data-testid="depth-readout">50%</em></span>
+          <input type="range" id="slider-depth" data-testid="slider-depth" min="0" max="100" step="1">
+          <small>0% is the start of the retrieved context; 100% sits just before the question.</small>
+        </label>
+        <label class="slider">
+          <span>Retrieved chunks <em data-testid="chunks-readout">12</em></span>
+          <input type="range" id="slider-chunks" data-testid="slider-chunks" min="1" max="64" step="1">
+          <small>Filler help-center articles packed around the warranty needle.</small>
+        </label>
+        <label class="slider">
+          <span>Completion tokens <em data-testid="completion-readout">400</em></span>
+          <input type="range" id="slider-completion" data-testid="slider-completion" min="50" max="2000" step="50">
+          <small>Reserved from the context window and billed at the output rate.</small>
+        </label>
+        <label class="slider">
+          <span>Calls <em data-testid="volume-readout">1,000</em></span>
+          <input type="range" id="slider-volume" data-testid="slider-volume" min="100" max="20000" step="100">
+          <small>Hero cost is this many identical calls at list price.</small>
+        </label>
+      </div>
+      <button type="button" id="trim-toggle" class="action" data-testid="trim-toggle">Trim overlapping chunks</button>
+    </section>
+
+    <section class="panel" id="window-map-section" aria-labelledby="map-heading">
+      <h2 id="map-heading">Packed window</h2>
+      <p class="hint" data-testid="map-hint"></p>
+      <div class="window-map" data-testid="window-map" id="window-map"></div>
+      <ul class="legend">
+        <li><i class="swatch sys"></i> System</li>
+        <li><i class="swatch chunk"></i> Retrieved</li>
+        <li><i class="swatch needle"></i> Needle</li>
+        <li><i class="swatch question"></i> Question</li>
+        <li><i class="swatch dropped"></i> Dropped to fit</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="token-lab" aria-labelledby="token-heading">
+      <h2 id="token-heading">How the tokenizer actually splits it</h2>
+      <p class="hint">Side-by-side public encodings: <code>o200k_base</code> (GPT-4o and later) versus <code>cl100k_base</code> (GPT-4 and GPT-3.5).</p>
+      <div class="sample-row" data-testid="sample-row"></div>
+      <div class="compare" data-testid="encoding-compare"></div>
+    </section>
+
+    <section class="panel" id="claims" aria-labelledby="claims-heading">
+      <h2 id="claims-heading">Claim support</h2>
+      <p class="hint">A sample model answer is scored against the kept context. This is lexical phrase coverage, not an entailment model — paraphrases can fail.</p>
+      <div class="claims" data-testid="claims"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Built by Mohammad Hoque for AI OpenBuild 2026. MIT licensed. Client-side only — no API keys, no backend, no telemetry.</p>
+    <p><a href="https://github.com/mogzz2008/needleglass">Source on GitHub</a></p>
+  </footer>
+
+  <dialog id="sources" data-testid="sources" aria-labelledby="sources-title">
+    <div class="dialog-card">
+      <button type="button" class="icon-close" id="sources-close" data-testid="sources-close" aria-label="Close method">Close</button>
+      <h2 id="sources-title">Method, sources, and limits</h2>
+      <div class="dialog-body" data-testid="sources-body">
+        <h3>What this is</h3>
+        <p>Needleglass is a client-side workbench. It tokenizes a packed support prompt with the public OpenAI BPE encodings, prices the pack from official list rates, and plots a transparent findability prior based on published long-context research. It does not call a model API.</p>
+        <h3>Tokenization</h3>
+        <p>Token counts use <code>o200k_base</code> and, in the comparison lab, <code>cl100k_base</code>, via the MIT-licensed <code>gpt-tokenizer</code> library, which implements the same BPE ranks as OpenAI’s <code>tiktoken</code>. Chat totals include the public ChatML wrappers and assistant priming tokens. Counts are exact for these encodings, not estimates.</p>
+        <h3>Pricing and windows</h3>
+        <p>List prices and context windows were taken from OpenAI’s public model pages on 27 November 2026. GPT-5.4 prompts with more than 272,000 input tokens are billed at 2× input and 1.5× output for the whole session, as documented on the model page. Cached-input discounts are shown in the catalog but are not assumed in the hero cost.</p>
+        <h3>Findability prior</h3>
+        <p>Liu et al., 2023, “Lost in the Middle: How Language Models Use Long Contexts,” document a U-shaped use of long context: information at the very start or very end is used much more reliably than information buried in the middle. Needleglass draws a U-curve with a midpoint floor of 0.38 and a mild length penalty. This is a lab prior, not a measured accuracy for any one model.</p>
+        <h3>Truncation</h3>
+        <p>When a pack exceeds the model’s input cap, earliest retrieved chunks are dropped first. The system prompt and the user question are kept. If the warranty needle was in a dropped chunk, findability is zero.</p>
+        <h3>Claim support — and a failure case</h3>
+        <p>Sentences in a sample answer are scored by verbatim phrase coverage against the kept context, with a lighter lexical backup. A true paraphrase that shares little wording can be marked weak or unsupported. That is an honest limit of a lexical method, and it is why this lab does not claim to detect hallucinations in general.</p>
+        <h3>Sources</h3>
+        <ul>
+          <li><a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener">OpenAI API pricing</a></li>
+          <li><a href="https://developers.openai.com/api/docs/models/gpt-4o" target="_blank" rel="noopener">GPT-4o model page</a></li>
+          <li><a href="https://developers.openai.com/api/docs/models/gpt-5.4" target="_blank" rel="noopener">GPT-5.4 model page</a> (1,050,000-token window, long-context multiplier)</li>
+          <li><a href="https://developers.openai.com/api/docs/models/gpt-5.4-mini" target="_blank" rel="noopener">GPT-5.4 mini</a> and <a href="https://developers.openai.com/api/docs/models/gpt-5-mini" target="_blank" rel="noopener">GPT-5 mini</a></li>
+          <li><a href="https://github.com/openai/tiktoken/blob/main/tiktoken/model.py" target="_blank" rel="noopener">tiktoken model-to-encoding map</a></li>
+          <li><a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Liu et al. 2023, Lost in the Middle (arXiv:2307.03172)</a></li>
+        </ul>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
