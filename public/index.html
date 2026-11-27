@@ -55,7 +55,7 @@
         <article class="metric">
           <span class="kicker" data-testid="hero-cost-kicker">Cost for 1,000 calls</span>
           <strong data-testid="hero-cost" id="hero-cost">—</strong>
-          <span class="sub" data-testid="hero-cost-sub">list price, input plus output</span>
+          <span class="sub" data-testid="hero-cost-sub"><span class="per-call" data-testid="hero-per-call">—</span> per call at list price</span>
         </article>
         <article class="metric metric-find">
           <span class="kicker">Findability</span>
@@ -70,6 +70,10 @@
         </div>
         <svg class="curve" id="find-curve" data-testid="find-curve" viewBox="0 0 320 120" role="img" aria-label="Findability curve across the packed context"></svg>
         <p class="footnote" data-testid="hero-footnote"></p>
+        <label class="slider depth-live">
+          <span>Needle depth <em data-testid="depth-readout">50%</em></span>
+          <input type="range" id="slider-depth" data-testid="slider-depth" min="0" max="100" step="1" aria-label="Needle depth">
+        </label>
       </div>
     </div>
   </section>
@@ -93,8 +97,8 @@
       <div class="sliders">
         <label class="slider">
           <span>Needle depth <em data-testid="depth-readout">50%</em></span>
-          <input type="range" id="slider-depth" data-testid="slider-depth" min="0" max="100" step="1">
-          <small>0% is the start of the retrieved context; 100% sits just before the question.</small>
+          <input type="range" id="slider-depth-pack" data-testid="slider-depth-pack" min="0" max="100" step="1" aria-label="Needle depth in pack controls">
+          <small>0% is the start of the retrieved context; 100% sits just before the question. This slider is also on the curve above.</small>
         </label>
         <label class="slider">
           <span>Retrieved chunks <em data-testid="chunks-readout">12</em></span>

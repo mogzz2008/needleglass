@@ -1,6 +1,6 @@
 import { evaluate, normalizeView, SLIDERS } from './core/evaluate.js';
 import { MODELS, PRICING_AS_OF } from './core/models.js';
-import { formatPercent, formatTokens, formatUsd, clamp } from './core/format.js';
+import { formatPercent, formatTokens, formatUsd, formatPerCall, clamp } from './core/format.js';
 import { PRESETS } from './core/presets.js';
 import { applyHash, decodeState, encodeState, exportReport, shareUrl } from './core/share.js';
 import { ENCODING_SAMPLES } from './core/corpus.js';
@@ -36,20 +36,23 @@ function displayedNumber(el) {
   return Number.isFinite(fromData) ? fromData : 0;
 }
 
-function animateText(el, target, formatter, displayScale = 1) {
+function animateText(el, target, formatter, displayScale = 1, { immediate = false } = {}) {
   const next = Number(target);
   el.dataset.value = String(next);
+  const key = el.id || el.getAttribute('data-testid') || el;
   if (!Number.isFinite(next)) {
+    cancelAnimationFrame(anim.get(key) || 0);
     el.textContent = '—';
     return;
   }
   const prevDisplay = displayedNumber(el);
   const nextDisplay = next * displayScale;
-  if (reducedMotion() || Math.abs(nextDisplay - prevDisplay) < 1e-9) {
+  if (immediate || reducedMotion() || Math.abs(nextDisplay - prevDisplay) < 1e-9) {
+    cancelAnimationFrame(anim.get(key) || 0);
+    anim.delete(key);
     el.textContent = formatter(next);
     return;
   }
-  const key = el.id || el.getAttribute('data-testid') || el;
   cancelAnimationFrame(anim.get(key) || 0);
   const t0 = performance.now();
   const dur = 240;
@@ -96,10 +99,14 @@ function renderPresets() {
 
 function renderSliders() {
   $('#slider-depth').value = String(view.depth);
+  const packDepth = $('#slider-depth-pack');
+  if (packDepth) packDepth.value = String(view.depth);
   $('#slider-chunks').value = String(view.chunks);
   $('#slider-completion').value = String(view.completion);
   $('#slider-volume').value = String(view.volume);
-  $('[data-testid="depth-readout"]').textContent = `${Math.round(view.depth)}%`;
+  $$('[data-testid="depth-readout"]').forEach((el) => {
+    el.textContent = `${Math.round(view.depth)}%`;
+  });
   $('[data-testid="chunks-readout"]').textContent = formatTokens(view.chunks);
   $('[data-testid="completion-readout"]').textContent = formatTokens(view.completion);
   $('[data-testid="volume-readout"]').textContent = formatTokens(view.volume);
@@ -109,7 +116,7 @@ function renderSliders() {
   trim.setAttribute('aria-pressed', view.trimmed ? 'true' : 'false');
 }
 
-function renderHero() {
+function renderHero({ immediateFind = false } = {}) {
   const { pack, find, price, fill, fillClamped, model } = result;
   const deg = fillClamped * 360;
   const ringColor = pack.needleKept ? 'var(--aqua)' : 'var(--coral)';
@@ -118,13 +125,22 @@ function renderHero() {
   animateText($('#hero-tokens'), pack.inputTokens, (v) => formatTokens(v));
   animateText($('#hero-cost'), price.volumeUsd, (v) => formatUsd(v));
   animateText($('#hero-fill'), fill, (v) => formatPercent(v, 1), 100);
-  animateText($('#hero-find'), find.score, (v) => formatPercent(v, 0), 100);
+  animateText($('#hero-find'), find.score, (v) => formatPercent(v, 0), 100, { immediate: immediateFind });
 
   $('[data-testid="hero-tokens-sub"]').textContent = `${model.name} · ${formatTokens(pack.cap)} token input cap`;
   $('[data-testid="hero-cost-kicker"]').textContent = `Cost for ${formatTokens(view.volume)} calls`;
-  $('[data-testid="hero-cost-sub"]').textContent = price.longContext
-    ? `long-context rate on ${model.name}`
-    : `${formatUsd(price.totalUsd, { digits: price.totalUsd < 1 ? 4 : 2 })} per call at list price`;
+  const costSub = $('[data-testid="hero-cost-sub"]');
+  if (price.longContext) {
+    costSub.textContent = `long-context rate on ${model.name}`;
+  } else {
+    const amount = formatPerCall(price.totalUsd);
+    costSub.replaceChildren();
+    const amt = document.createElement('span');
+    amt.className = 'per-call';
+    amt.dataset.testid = 'hero-per-call';
+    amt.textContent = amount;
+    costSub.append(amt, ' per call at list price');
+  }
   $('[data-testid="hero-find-sub"]').textContent = find.reason === 'truncated'
     ? 'needle dropped to fit the window'
     : `depth ${Math.round(view.depth)}% · Liu et al. 2023 prior`;
@@ -138,7 +154,7 @@ function renderHero() {
     : `${formatTokens(pack.droppedFromFront)} early chunk${pack.droppedFromFront === 1 ? '' : 's'} dropped so the pack would fit ${model.name}.`;
 }
 
-function renderCurve() {
+function renderCurve({ moveDotOnly = false } = {}) {
   const svg = $('#find-curve');
   const { curve, pack, find } = result;
   const w = 320;
@@ -150,6 +166,14 @@ function renderCurve() {
   const rel = pack.needleKept ? clamp(pack.needleRelPos ?? 0.5, 0, 1) : 0;
   const nx = x(rel);
   const ny = y(pack.needleKept ? find.score : 0);
+  if (moveDotOnly) {
+    const dot = svg.querySelector('.needle-dot');
+    if (dot) {
+      dot.setAttribute('cx', nx.toFixed(1));
+      dot.setAttribute('cy', ny.toFixed(1));
+      return;
+    }
+  }
   svg.innerHTML = `
     <line x1="${pad.l}" y1="${y(0)}" x2="${w - pad.r}" y2="${y(0)}" stroke="rgba(186,214,255,0.2)" />
     <line x1="${pad.l}" y1="${y(1)}" x2="${pad.l}" y2="${y(0)}" stroke="rgba(186,214,255,0.2)" />
@@ -238,24 +262,34 @@ function syncHash() {
   if (location.hash.replace(/^#/, '') !== hash) history.replaceState(null, '', `#${hash}`);
 }
 
-function render() {
-  result = evaluate(view);
-  renderPresets();
-  renderModels();
+let hashTimer = 0;
+function queueHash() {
+  clearTimeout(hashTimer);
+  hashTimer = setTimeout(syncHash, 120);
+}
+
+function render({ live = false, immediateFind = false } = {}) {
+  result = evaluate(view, live ? { lite: true, previous: result } : {});
   renderSliders();
-  renderHero();
-  renderCurve();
+  renderHero({ immediateFind: live || immediateFind });
+  renderCurve({ moveDotOnly: live });
   renderMap();
-  renderSamples();
-  renderEncoding();
-  renderClaims();
-  syncHash();
+  if (!live) {
+    renderPresets();
+    renderModels();
+    renderSamples();
+    renderEncoding();
+    renderClaims();
+    syncHash();
+  } else {
+    queueHash();
+  }
   $('[data-testid="workspace"]').classList.add('is-ready');
 }
 
-function applyView(partial, { sound } = {}) {
+function applyView(partial, { sound, live = false, immediateFind = false } = {}) {
   view = normalizeView({ ...view, ...partial });
-  render();
+  render({ live, immediateFind: live || immediateFind });
   if (sound === 'whoosh') whoosh();
   else if (sound === 'warn') warn();
   else if (sound === 'chime') chime();
@@ -292,14 +326,19 @@ function bind() {
   });
   const bindSlider = (id, key) => {
     const el = $(id);
+    if (!el) return;
     el.min = String(SLIDERS[key].min);
     el.max = String(SLIDERS[key].max);
     el.step = String(SLIDERS[key].step);
-    const onInput = () => applyView({ [key]: Number(el.value) }, { sound: 'tick' });
-    el.addEventListener('input', onInput);
-    el.addEventListener('change', onInput);
+    el.addEventListener('input', () => {
+      applyView({ [key]: Number(el.value) }, { live: true, immediateFind: key === 'depth' });
+    });
+    el.addEventListener('change', () => {
+      applyView({ [key]: Number(el.value) }, { sound: 'tick' });
+    });
   };
   bindSlider('#slider-depth', 'depth');
+  bindSlider('#slider-depth-pack', 'depth');
   bindSlider('#slider-chunks', 'chunks');
   bindSlider('#slider-completion', 'completion');
   bindSlider('#slider-volume', 'volume');

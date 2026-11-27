@@ -131,6 +131,7 @@ h1 {
   border-radius: 999px;
   padding: 8px 14px;
   cursor: pointer;
+  white-space: nowrap;
   transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
 }
 .ghost:hover, .action:hover, .preset:hover, .model-chip:hover, .sample-chip:hover {
@@ -207,6 +208,17 @@ h1 {
 }
 .metric-find strong { color: var(--amber); }
 .sub { color: var(--muted); font-size: 0.86rem; }
+.per-call {
+  display: inline;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 0, "calt" 0, "liga" 0, "tnum" 1;
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text);
+  white-space: nowrap;
+}
 .curve-card h2 {
   font-family: var(--display);
   font-size: 1.35rem;
@@ -225,6 +237,9 @@ h1 {
 .status.is-bad { color: var(--coral); border-color: rgba(255, 90, 106, 0.4); }
 .curve { width: 100%; height: auto; display: block; overflow: visible; }
 .footnote { color: var(--muted); font-size: 0.86rem; margin: 8px 0 0; }
+.depth-live { margin-top: 10px; }
+.depth-live input[type="range"] { width: 100%; }
+
 
 .presets {
   display: flex; flex-wrap: wrap; gap: 8px;

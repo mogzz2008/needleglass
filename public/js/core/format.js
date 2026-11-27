@@ -48,6 +48,20 @@ export function formatUsd(n, { digits, wholeOver } = {}) {
   })}`;
 }
 
+/**
+ * Per-call list price, always ASCII, never locale punctuation.
+ * Values under $1 use four decimal places so $0.0442, $0.0143, and
+ * $0.3156 stay unambiguous in the hero subtitle.
+ */
+export function formatPerCall(n) {
+  const x = Number(n);
+  if (!Number.isFinite(x)) return '—';
+  const sign = x < 0 ? '-' : '';
+  const a = Math.abs(x);
+  const d = a < 1 ? 4 : 2;
+  return `${sign}$${roundTo(a, d).toFixed(d)}`;
+}
+
 export function formatMultiplier(n, digits = 1) {
   const x = Number(n);
   if (!Number.isFinite(x)) return '—';

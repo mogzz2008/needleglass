@@ -88,14 +88,14 @@ body{padding-bottom:88px}
 #cap{position:fixed;left:0;right:0;bottom:0;z-index:8000;pointer-events:none;font:650 22px Atkinson Hyperlegible,system-ui,sans-serif;letter-spacing:-.02em;color:#e8eef7;background:#0b1118;border-top:1px solid rgba(62,224,195,.28);border-radius:0;padding:14px 28px 16px;opacity:0;transform:translateY(8px);transition:opacity .25s ease,transform .25s ease}
 #cap.on{opacity:1;transform:none}
 #cap:empty,.cap-empty{opacity:0 !important}
-#titlecard,#endcard{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:radial-gradient(900px 520px at 50% 40%,#14332e,#07090f);text-align:center;color:#e8eef7}
+#titlecard,#endcard{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;text-align:center;color:#e8eef7;opacity:1;background-color:#07090f;background-image:none}
+#titlecard .glow,#endcard .glow{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(900px 520px at 50% 40%,#14332e 0%,#0c1513 52%,#07090f 100%)}
+#titlecard .inner,#endcard .inner{position:relative;z-index:1}
 #titlecard h1,#endcard h1{font:620 92px/0.95 Newsreader,Georgia,serif;letter-spacing:-.05em;margin:0}
 #titlecard h1 em,#endcard h1 em{font-style:italic;color:#3ee0c3}
 #titlecard p,#endcard p{font:500 24px Atkinson Hyperlegible,system-ui,sans-serif;color:#93a0b5;margin:16px 0 0}
 #endcard small{display:block;margin-top:22px;font:400 14px "JetBrains Mono",monospace;color:#ffb020;letter-spacing:.12em}
-@keyframes ecIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
-#titlecard,#titlecard .inner{animation:none;opacity:1;transform:none}
-#endcard{animation:none;opacity:1;transform:none}
+#titlecard,#titlecard .inner,#endcard,#endcard .inner{animation:none;opacity:1;transform:none}
 ` });
 
 await page.evaluate(() => {
@@ -155,7 +155,8 @@ const h = {
     document.getElementById('endcard')?.remove();
     const d = document.createElement('div');
     d.id = 'titlecard';
-    d.innerHTML = '<div class="inner"><h1>Needle<em>glass</em></h1><p>See what a language model can actually find.</p></div>';
+    d.style.backgroundColor = '#07090f';
+    d.innerHTML = '<div class="glow"></div><div class="inner"><h1>Needle<em>glass</em></h1><p>See what a language model can actually find.</p></div>';
     document.body.appendChild(d);
     const vc = document.getElementById('vc');
     if (vc) vc.style.display = 'none';
@@ -174,7 +175,10 @@ const h = {
     document.getElementById('titlecard')?.remove();
     const d = document.createElement('div');
     d.id = 'endcard';
-    d.innerHTML = '<div><h1>Needle<em>glass</em></h1><p>Exact tokens. Official prices. The lost middle.</p><small>AI OPENBUILD 2026</small><small>mogzz2008.github.io/needleglass</small></div>';
+    d.style.backgroundColor = '#07090f';
+    d.style.backgroundImage = 'none';
+    d.style.opacity = '1';
+    d.innerHTML = '<div class="glow"></div><div class="inner"><h1>Needle<em>glass</em></h1><p>Exact tokens. Official prices. The lost middle.</p><small>AI OPENBUILD 2026</small><small>mogzz2008.github.io/needleglass</small></div>';
     document.body.appendChild(d);
   }),
   hover: async (sel) => {
@@ -294,25 +298,45 @@ const h = {
   },
   slideRange: async (sel, value, ms = 800) => {
     await page.waitForSelector(sel, { timeout: 8000 });
+    // Keep the hero (curve + numbers) on screen; only nudge if the thumb would sit under the caption.
+    await page.$eval(sel, (n) => {
+      const r = n.getBoundingClientRect();
+      const cap = 110;
+      if (r.bottom > window.innerHeight - cap) {
+        const dy = r.bottom - (window.innerHeight - cap) + 8;
+        const hero = document.getElementById('hero-board');
+        const heroTop = hero ? hero.getBoundingClientRect().top : 0;
+        if (heroTop - dy >= 4) window.scrollBy(0, dy);
+      }
+    });
     await sleep(80);
     const start = await page.$eval(sel, (n) => Number(n.value));
-    const steps = Math.max(8, Math.round(ms / 50));
+    const steps = Math.max(24, Math.round(ms / 40));
     const t0 = Date.now();
     for (let i = 1; i <= steps; i += 1) {
-      const next = start + (value - start) * (i / steps);
+      const next = Math.round(start + (value - start) * (i / steps));
       const pos = await page.$eval(sel, (n, val) => {
         n.value = String(val);
         n.dispatchEvent(new Event('input', { bubbles: true }));
         const r = n.getBoundingClientRect();
         const min = Number(n.min);
         const max = Number(n.max);
-        const frac = (Number(n.value) - min) / (max - min);
-        return { x: r.left + Math.max(4, Math.min(r.width - 4, frac * r.width)), y: r.top + r.height / 2 };
+        const frac = (Number(n.value) - min) / Math.max(1e-9, max - min);
+        return {
+          x: r.left + Math.max(8, Math.min(r.width - 8, frac * r.width)),
+          y: r.top + r.height / 2,
+        };
       }, next);
       await page.mouse.move(pos.x, pos.y);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       const wait = t0 + (ms * i / steps) - Date.now();
       if (wait > 0) await sleep(wait);
     }
+    await page.$eval(sel, (n, val) => {
+      n.value = String(val);
+      n.dispatchEvent(new Event('input', { bubbles: true }));
+      n.dispatchEvent(new Event('change', { bubbles: true }));
+    }, value);
   },
   centerInView: async (sel, bottomPad = 110) => {
     await page.waitForSelector(sel, { timeout: 8000 });

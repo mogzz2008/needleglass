@@ -21,7 +21,7 @@ export const scenes = [
     id: 'hook',
     segs: [
       {
-        text: 'Open a typical retrieval pack on GPT-4o, and the window holds sixteen thousand eighty tokens.',
+        text: 'Open a typical retrieval pack on GPT 4o, and the window holds sixteen thousand eighty tokens.',
         act: async (h) => {
           await h.hideTitle();
           await h.caption('Bloated retrieval · 16,080 tokens · GPT-4o');
@@ -94,7 +94,7 @@ export const scenes = [
       {
         text: 'Write the same warranty in Japanese, and the official encoding uses thirty-five tokens, not twenty-four.',
         act: async (h) => {
-          await h.caption('English warranty 24 tokens · Japanese warranty 35 tokens');
+          await h.caption('English: 24 tokens. Japanese warranty: 35 tokens');
           await h.clickSel('[data-testid="preset-cjk"]');
           await h.sleep(200);
           await h.clickSel('[data-testid="sample-japanese"]');
@@ -128,7 +128,7 @@ export const scenes = [
     id: 'overflow',
     segs: [
       {
-        text: 'Now overflow GPT-4o. The lab drops twenty-six early passages so the pack will fit.',
+        text: 'Now overflow GPT 4o. The lab drops twenty-six early passages so the pack will fit.',
         act: async (h) => {
           await h.caption('Window overflow · 26 passages dropped');
           await h.clickSel('[data-testid="preset-overflow"]');
@@ -149,7 +149,7 @@ export const scenes = [
     id: 'end',
     segs: [
       {
-        text: 'Switch the model to GPT-5.4, and the warranty fits again.',
+        text: 'Switch the model to GPT 5.4, and the warranty fits again.',
         act: async (h) => {
           await h.caption('GPT-5.4 keeps the needle');
           await h.clickSel('[data-testid="model-gpt-5.4"]');

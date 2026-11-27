@@ -70,7 +70,7 @@ export function materialsFor(view) {
   };
 }
 
-export function evaluate(rawView) {
+export function evaluate(rawView, { lite = false, previous } = {}) {
   const view = normalizeView(rawView);
   const model = getModel(view.modelId);
   const mat = materialsFor(view);
@@ -89,8 +89,12 @@ export function evaluate(rawView) {
     keptTokens: pack.keptTokens,
   });
   const price = priceVolume(model, pack.inputTokens, view.completion, view.volume);
-  const support = scoreAnswer(view.answer || '', pack.keptContextText);
-  const encodings = ENCODING_SAMPLES.map((s) => ({ id: s.id, ...compareEncodings(s.text) }));
+  const support = (lite && previous?.support)
+    ? previous.support
+    : scoreAnswer(view.answer || '', pack.keptContextText);
+  const encodings = (lite && previous?.encodings)
+    ? previous.encodings
+    : ENCODING_SAMPLES.map((s) => ({ id: s.id, ...compareEncodings(s.text) }));
   const curve = findabilityCurve(pack.keptTokens, 24);
   const fill = pack.cap > 0 ? pack.inputTokens / pack.cap : 1;
   return {

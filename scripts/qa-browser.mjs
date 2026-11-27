@@ -5,7 +5,7 @@
 import puppeteer from 'puppeteer-core';
 import { startServer } from './serve.mjs';
 import { evaluate } from '../public/js/core/evaluate.js';
-import { formatPercent, formatTokens, formatUsd } from '../public/js/core/format.js';
+import { formatPercent, formatTokens, formatUsd, formatPerCall } from '../public/js/core/format.js';
 
 const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
 let passed = 0;
@@ -57,6 +57,9 @@ function hero() {
     fillText: document.querySelector('[data-testid="hero-fill"]').textContent.trim(),
     find: Number(document.querySelector('[data-testid="hero-find"]').dataset.value),
     findText: document.querySelector('[data-testid="hero-find"]').textContent.trim(),
+    perCall: document.querySelector('[data-testid="hero-per-call"]')?.textContent.trim() || '',
+    footnote: document.querySelector('[data-testid="hero-footnote"]')?.textContent.trim() || '',
+    dotCx: document.querySelector('#find-curve .needle-dot')?.getAttribute('cx') || '',
   }));
 }
 
@@ -111,6 +114,8 @@ ok('hero fill text is one decimal percent', first.fillText === formatPercent(exp
 ok('hero findability is 35% in the middle', first.findText === formatPercent(expectedBloated.find.score, 0), first.findText);
 ok('needle is kept on the default pack', (await page.$eval('[data-testid="needle-status"]', (el) => el.textContent.trim())) === 'Needle kept');
 ok('lab heading starts as Lost in the middle', (await page.$eval('[data-testid="lab-heading"]', (el) => el.textContent.trim())) === 'Lost in the middle');
+ok('bloated per-call subtitle is $0.0442', first.perCall === formatPerCall(expectedBloated.price.totalUsd) && first.perCall === '$0.0442', first.perCall);
+ok('bloated per-call reads as a full phrase', (await page.$eval('[data-testid="hero-cost-sub"]', (el) => el.textContent.replace(/\s+/g, ' ').trim())) === '$0.0442 per call at list price');
 
 const anim = await page.$eval('.hero-board', (el) => getComputedStyle(el).animationName);
 ok('hero board has a pop-in animation (or none if reduced motion)', typeof anim === 'string' && anim.length > 0);
@@ -121,15 +126,27 @@ ok('mute toggle turns sound on', await page.$eval('[data-testid="mute-toggle"]',
 await clickSel('[data-testid="mute-toggle"]');
 
 const beforeDepth = await hero();
+await page.$eval('[data-testid="slider-depth"]', (el) => {
+  el.focus();
+  el.value = '75';
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+});
+const midDepth = await hero();
+ok('depth input (not just change) updates findability immediately', midDepth.findText !== beforeDepth.findText && midDepth.findText === '49%', midDepth.findText);
+ok('depth input moves the curve dot immediately', midDepth.dotCx !== '' && midDepth.dotCx !== beforeDepth.dotCx, `${beforeDepth.dotCx} -> ${midDepth.dotCx}`);
+ok('depth input updates the findability footnote immediately', midDepth.footnote.includes('findability is 49% at this depth'), midDepth.footnote);
+ok('per-call stays $0.0442 while depth changes', midDepth.perCall === '$0.0442', midDepth.perCall);
 await slide('[data-testid="slider-depth"]', 100);
-await waitHeroChange('find', beforeDepth.find);
+await waitHeroChange('find', midDepth.find);
 await settle();
 const afterDepth = await hero();
 ok('needle depth slider updates findability immediately', afterDepth.find !== beforeDepth.find, `${afterDepth.find} vs ${beforeDepth.find}`);
 ok('depth slider does not change token count', afterDepth.tokens === beforeDepth.tokens, `${afterDepth.tokens}`);
 ok('depth slider does not change cost', afterDepth.cost === beforeDepth.cost);
 ok('findability at the end is 91%', afterDepth.findText === '91%', afterDepth.findText);
+ok('footnote at the end says 91%', afterDepth.footnote.includes('findability is 91% at this depth'), afterDepth.footnote);
 ok('depth readout is 100%', (await page.$eval('[data-testid="depth-readout"]', (el) => el.textContent.trim())) === '100%');
+ok('per-call is still $0.0442 after the depth slide', afterDepth.perCall === '$0.0442', afterDepth.perCall);
 
 const beforeVol = await hero();
 await slide('[data-testid="slider-volume"]', 2000);
@@ -166,10 +183,13 @@ ok('lean tokens text matches', lean.tokensText === formatTokens(expectedLean.pac
 ok('lean cost text matches', lean.costText === formatUsd(expectedLean.price.volumeUsd), lean.costText);
 ok('lean findability is 93%', lean.findText === formatPercent(expectedLean.find.score, 0), lean.findText);
 ok('lean is cheaper than bloated', lean.cost < first.cost);
+ok('lean per-call subtitle is $0.0143', lean.perCall === formatPerCall(expectedLean.price.totalUsd) && lean.perCall === '$0.0143', lean.perCall);
 
 await clickSel('[data-testid="preset-cjk"]');
 await page.waitForFunction(() => document.querySelector('[data-testid="preset-cjk"]').classList.contains('is-active'));
 ok('Japanese sample is selected on the CJK preset', await page.$eval('[data-testid="sample-japanese"]', (el) => el.classList.contains('is-active')));
+ok('Japanese warranty pill has a space', (await page.$eval('[data-testid="sample-japanese"]', (el) => el.textContent)) === 'Japanese warranty');
+ok('English warranty pill has a space', (await page.$eval('[data-testid="sample-warranty"]', (el) => el.textContent)) === 'English warranty');
 const jaCount = await page.$eval('[data-testid="count-o200k_base"]', (el) => el.textContent.trim());
 const ja = evaluate({ presetId: 'cjk' }).encodings.find((e) => e.id === 'japanese');
 ok('o200k count for the Japanese warranty is visible', jaCount === `${ja.o200k.count} tokens`, jaCount);
@@ -195,6 +215,7 @@ ok('overflow drops the needle and findability is 0%', over.findText === '0%' && 
 ok('overflow heading updates', (await page.$eval('[data-testid="lab-heading"]', (el) => el.textContent.trim())) === 'Leaving the window');
 ok('overflow token count matches the fitted pack', over.tokens === expectedOver.pack.inputTokens, `${over.tokens}`);
 ok('overflow status says Needle dropped', (await page.$eval('[data-testid="needle-status"]', (el) => el.textContent.trim())) === 'Needle dropped');
+ok('overflow per-call subtitle is $0.3156', over.perCall === formatPerCall(expectedOver.price.totalUsd) && over.perCall === '$0.3156', over.perCall);
 
 await clickSel('[data-testid="model-gpt-5.4"]');
 await page.waitForFunction(() => document.querySelector('[data-testid="needle-status"]')?.textContent.includes('kept'), { timeout: 15000 });
